@@ -1,4 +1,4 @@
-"""Application 3 results: short-circuit transport in a 2D Voronoi polycrystal.
+"""Voronoi polycrystal results for application 3.
 
 The face x = 0 is loaded at t = 0 and the flux leaving x = 1 is recorded, with fast
 grain boundaries (``D_GB``) and with boundaries no faster than the lattice (``D_REF``).
@@ -19,7 +19,7 @@ import matplotlib.tri as mtri
 import pandas as pd
 from common import *
 from matplotlib.collections import LineCollection
-from model import build, exit_flux
+from model_voronoi import build, exit_flux
 
 HERE = pathlib.Path(__file__).resolve().parent
 CASES = {
@@ -48,15 +48,6 @@ def run(dim, d_gb, final_time):
     model.initialise()
     model.run()
     return model, grains, network, species, sigma, info
-
-
-def cells(function):
-    V = function.function_space
-    tdim = V.mesh.topology.dim
-    n = V.mesh.topology.index_map(tdim).size_local
-    return V.tabulate_dof_coordinates(), np.array(
-        [V.dofmap.cell_dofs(i) for i in range(n)]
-    )
 
 
 def main():

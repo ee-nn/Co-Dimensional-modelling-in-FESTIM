@@ -18,6 +18,7 @@ __all__ = [
     "COL1",
     "COL2",
     "PALETTE",
+    "cells",
     "cmap",
     "get",
     "manifold_segments",
@@ -74,6 +75,16 @@ def savefig(fig, script_file, name):
 def get(species, subdomain):
     """The post-processing solution of ``species`` on ``subdomain``."""
     return species.subdomain_to_post_processing_solution[subdomain]
+
+
+def cells(function):
+    """Return the coordinates and cell connectivity of a P1 field."""
+    space = function.function_space
+    topology = space.mesh.topology
+    count = topology.index_map(topology.dim).size_local
+    return space.tabulate_dof_coordinates(), np.array(
+        [space.dofmap.cell_dofs(i) for i in range(count)]
+    )
 
 
 def sorted_line(function, axis=0):
