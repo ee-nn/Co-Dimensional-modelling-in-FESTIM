@@ -159,7 +159,7 @@ def plot():
     ax2.set_ylim(1e-3, 1e2)
     ax2.set_xlabel(r"Time $tD/L^2$")
     ax2.set_ylabel(r"Exit flux $JL/(Dc_0)$")
-    ax2.legend(loc="lower left", bbox_to_anchor=(0.2, 0.02))
+    ax2.legend(loc="upper left")
     ax2.set_title("(b)", loc="left")
     fig.tight_layout()
     savefig(fig, __file__, "polycrystal")

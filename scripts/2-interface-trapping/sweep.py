@@ -102,8 +102,8 @@ def plot():
     ax.plot([], [], color="grey", ls="--", lw=1.0, label="equilibrium condition")
     ax.set_xlabel("Time (s)")
     ax.set_ylabel("Back-face flux / steady value")
-    ax.set_ylim(0, 1.05)
-    ax.legend(loc="upper left")
+    ax.set_ylim(0, 1.35)
+    ax.legend(loc="upper left", ncol=2, columnspacing=0.8, handlelength=1.6)
     ax.set_title(f"(a)  {list(SHOWN)[0]:.0f} K", loc="left")
 
     for (T, sub), colour in zip(delay.groupby("T"), PALETTE):

@@ -207,7 +207,13 @@ def plot():
     ax.set_ylim(1e2, 1e22)
     ax.set_xlabel("Time (s)")
     ax.set_ylabel(r"Concentration (m$^{-2}$ | m$^{-3}$)")
-    ax.legend(loc="upper left", ncol=2, columnspacing=0.8, handlelength=1.6)
+    ax.legend(
+        loc="upper left",
+        bbox_to_anchor=(0, 1.03),
+        ncol=2,
+        columnspacing=0.8,
+        handlelength=1.6,
+    )
     ax.set_title("(a)  340 K", loc="left")
 
     inv_T = 1000 / summary["T"]
