@@ -73,7 +73,14 @@ for row, interface in zip(axes, INTERFACES):
     row[0].set_ylabel("N_D (m-2)")
 
     start = time_sorted <= 6
-    row[1].plot(time_sorted[start], N_sorted[start], ".-", linewidth=0.3, markersize=2, color="C1")
+    row[1].plot(
+        time_sorted[start],
+        N_sorted[start],
+        ".-",
+        linewidth=0.3,
+        markersize=2,
+        color="C1",
+    )
     row[1].set_title(f"{interface}, 1000 K, sorted by time, repeats dropped")
 
 for ax in axes[1]:

@@ -56,7 +56,9 @@ def build(case, n_z=400, n_r=4, transient=False, final_time=None, n_steps=200):
     outer = F.SurfaceSubdomain(
         id=OUTER_ID, locator=lambda x: np.isclose(x[0], case.r_o, rtol=0.0, atol=1e-9)
     )
-    inlet = F.SurfaceSubdomain(id=INLET_ID, dim=0, locator=lambda x: np.isclose(x[1], 0))
+    inlet = F.SurfaceSubdomain(
+        id=INLET_ID, dim=0, locator=lambda x: np.isclose(x[1], 0)
+    )
     outlet = F.SurfaceSubdomain(
         id=OUTLET_ID, dim=0, locator=lambda x: np.isclose(x[1], case.length)
     )
@@ -72,12 +74,16 @@ def build(case, n_z=400, n_r=4, transient=False, final_time=None, n_steps=200):
             c_wl = case.K_liquid * (cw / case.K_solid) ** 2
         return case.k_t * (cf - c_wl)
 
-    velocity = dolfinx.fem.Function(dolfinx.fem.functionspace(mesh, ("Lagrange", 1, (2,))))
+    velocity = dolfinx.fem.Function(
+        dolfinx.fem.functionspace(mesh, ("Lagrange", 1, (2,)))
+    )
     velocity.interpolate(
         lambda x: np.vstack([np.zeros(x.shape[1]), np.full(x.shape[1], case.velocity)])
     )
 
-    settings = F.Settings(atol=1e-12, rtol=1e-10, transient=transient, final_time=final_time)
+    settings = F.Settings(
+        atol=1e-12, rtol=1e-10, transient=transient, final_time=final_time
+    )
     initial = []
     if transient:
         settings.stepsize = final_time / n_steps
@@ -91,7 +97,9 @@ def build(case, n_z=400, n_r=4, transient=False, final_time=None, n_steps=200):
         sources=[
             F.ParticleSource(
                 value=lambda cw, cf: -2 / case.r_i * J(cw, cf),
-                species=c_f, volume=liquid, species_dependent_value=both,
+                species=c_f,
+                volume=liquid,
+                species_dependent_value=both,
             )
         ],
         boundary_conditions=[

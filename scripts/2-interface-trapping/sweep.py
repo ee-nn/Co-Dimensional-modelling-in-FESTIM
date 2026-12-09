@@ -44,10 +44,22 @@ def main():
             t_diff, t_int = timescales(T, scale)
             final_time = 5 * t_diff + 30 * t_int
             steady = steady_flux(T, scale=scale)
-            row = {"T": T, "scale": scale, "l_w": scale * P.L_W, "t_diff": t_diff,
-                   "t_int": t_int, "steady_flux": steady}
+            row = {
+                "T": T,
+                "scale": scale,
+                "l_w": scale * P.L_W,
+                "t_diff": t_diff,
+                "t_int": t_int,
+                "steady_flux": steady,
+            }
             for kind in ("equilibrium", "manifold"):
-                out = run(T, kind, final_time, scale=scale, first_step=min(t_diff, t_int) / 200)
+                out = run(
+                    T,
+                    kind,
+                    final_time,
+                    scale=scale,
+                    first_step=min(t_diff, t_int) / 200,
+                )
                 row[f"t_half_{kind}"] = half_time(out, steady)
                 row[f"final_flux_{kind}"] = out["flux"][-1]
                 if kind == "manifold":
@@ -60,7 +72,13 @@ def main():
                         df["coverage"] = out["interface"] / P.N_SITES
                     transients.append(df.assign(T=T, scale=scale, kind=kind))
             rows.append(row)
-            print({k: (f"{v:.3g}" if isinstance(v, float) else v) for k, v in row.items()}, flush=True)
+            print(
+                {
+                    k: (f"{v:.3g}" if isinstance(v, float) else v)
+                    for k, v in row.items()
+                },
+                flush=True,
+            )
     pd.DataFrame(rows).to_csv(HERE / "delay.csv", index=False)
     pd.concat(transients).to_csv(HERE / "transients.csv", index=False)
     plot()
@@ -72,7 +90,8 @@ def plot():
 
     fig, (ax, ax2) = plt.subplots(1, 2, figsize=(COL2, 2.5))
     for (scale, sub), colour in zip(
-        sorted(transients.groupby("scale"), key=lambda g: -g[0]), (PALETTE[0], PALETTE[2])
+        sorted(transients.groupby("scale"), key=lambda g: -g[0]),
+        (PALETTE[0], PALETTE[2]),
     ):
         label = rf"$L_\mathrm{{W}}$ = {scale * P.L_W * 1e3:g} mm"
         man = sub[sub.kind == "manifold"]
@@ -88,8 +107,14 @@ def plot():
     ax.set_title(f"(a)  {list(SHOWN)[0]:.0f} K", loc="left")
 
     for (T, sub), colour in zip(delay.groupby("T"), PALETTE):
-        ax2.loglog(sub.l_w * 1e3, sub.t_half_manifold / sub.t_half_equilibrium,
-                   "o-", ms=3, color=colour, label=f"{T:.0f} K")
+        ax2.loglog(
+            sub.l_w * 1e3,
+            sub.t_half_manifold / sub.t_half_equilibrium,
+            "o-",
+            ms=3,
+            color=colour,
+            label=f"{T:.0f} K",
+        )
     ax2.axhline(1, color="grey", lw=0.6, ls=":")
     ax2.set_xlabel(r"Tungsten thickness $L_\mathrm{W}$ (mm)")
     ax2.set_ylabel("Breakthrough time relative\nto equilibrium condition")

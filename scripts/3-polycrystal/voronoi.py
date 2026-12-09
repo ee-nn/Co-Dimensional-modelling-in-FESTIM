@@ -40,8 +40,10 @@ def seeds(dim, n_grains, seed, lloyd=2):
     for _ in range(lloyd):
         vor = Voronoi(mirror(points))
         points = np.array(
-            [vor.vertices[vor.regions[vor.point_region[i]]].mean(axis=0)
-             for i in range(n_grains)]
+            [
+                vor.vertices[vor.regions[vor.point_region[i]]].mean(axis=0)
+                for i in range(n_grains)
+            ]
         )
     return np.clip(points, 0.02, 0.98)
 
@@ -98,7 +100,9 @@ def polycrystal(dim=2, n_grains=30, seed=0, h_gb=0.015, h_bulk=0.04):
         tools = []
         for poly in boundaries:
             pts = [occ.addPoint(*p) for p in poly]
-            lines = [occ.addLine(pts[i], pts[(i + 1) % len(pts)]) for i in range(len(pts))]
+            lines = [
+                occ.addLine(pts[i], pts[(i + 1) % len(pts)]) for i in range(len(pts))
+            ]
             tools.append((2, occ.addPlaneSurface([occ.addCurveLoop(lines)])))
     out, out_map = occ.fragment([(dim, box)], tools)
     occ.synchronize()
@@ -117,7 +121,11 @@ def polycrystal(dim=2, n_grains=30, seed=0, h_gb=0.015, h_bulk=0.04):
     field.setNumber(2, "DistMin", 2 * h_gb)
     field.setNumber(2, "DistMax", 12 * h_gb)
     field.setAsBackgroundMesh(2)
-    for opt in ("MeshSizeFromPoints", "MeshSizeFromCurvature", "MeshSizeExtendFromBoundary"):
+    for opt in (
+        "MeshSizeFromPoints",
+        "MeshSizeFromCurvature",
+        "MeshSizeExtendFromBoundary",
+    ):
         gmsh.option.setNumber(f"Mesh.{opt}", 0)
     gmsh.model.mesh.generate(dim)
     data = gmshio.model_to_mesh(gmsh.model, MPI.COMM_WORLD, 0, gdim=dim)
@@ -158,6 +166,9 @@ if __name__ == "__main__":
     for dim, n, hg, hb in ((2, 30, 0.015, 0.04), (3, 12, 0.07, 0.12)):
         t = time.time()
         mesh, ct, ft, size = polycrystal(dim, n, 0, hg, hb)
-        print(f"{dim}D: cells {mesh.topology.index_map(dim).size_local}, grains "
-              f"{len(np.unique(ct.values))}, GB facets {len(ft.find(GB_ID))}, GB measure "
-              f"{size:.3f}, {time.time() - t:.1f} s", flush=True)
+        print(
+            f"{dim}D: cells {mesh.topology.index_map(dim).size_local}, grains "
+            f"{len(np.unique(ct.values))}, GB facets {len(ft.find(GB_ID))}, GB measure "
+            f"{size:.3f}, {time.time() - t:.1f} s",
+            flush=True,
+        )

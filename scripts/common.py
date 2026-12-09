@@ -15,9 +15,9 @@ import morethemes as mt
 import numpy as np
 
 __all__ = [
-    "PALETTE",
     "COL1",
     "COL2",
+    "PALETTE",
     "cmap",
     "get",
     "manifold_segments",

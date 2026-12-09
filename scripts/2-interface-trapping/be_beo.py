@@ -72,7 +72,9 @@ def run(interface, T, c_0):
         id=1, borders=[0.0, L_BE], material=F.Material(D_0=D_BE, E_D=0.0)
     )
     plane = F.VolumeSubdomain(
-        id=2, dim=0, material=F.Material(D_0=1.0, E_D=0.0),
+        id=2,
+        dim=0,
+        material=F.Material(D_0=1.0, E_D=0.0),
         locator=lambda x: np.isclose(x[0], L_BE, rtol=0.0, atol=1e-12),
     )
     c_be = F.Species("c_be", subdomains=[beryllium])
@@ -86,19 +88,31 @@ def run(interface, T, c_0):
         mesh=F.Mesh1D(np.linspace(0.0, L_BE, 201)),
         species=[c_be, c_i],
         subdomains=[beryllium, plane],
-        sources=[F.ParticleSource(value=J, species=c_i, volume=plane,
-                                  species_dependent_value=pair)],
+        sources=[
+            F.ParticleSource(
+                value=J, species=c_i, volume=plane, species_dependent_value=pair
+            )
+        ],
         boundary_conditions=[
-            F.ParticleFluxBC(subdomain=plane, species=c_be,
-                             value=lambda cb, ci: -J(cb, ci), species_dependent_value=pair)
+            F.ParticleFluxBC(
+                subdomain=plane,
+                species=c_be,
+                value=lambda cb, ci: -J(cb, ci),
+                species_dependent_value=pair,
+            )
         ],
         initial_conditions=[
             F.InitialConcentration(value=C_BE, species=c_be, volume=beryllium),
             F.InitialConcentration(value=c_0, species=c_i, volume=plane),
         ],
         temperature=T,
-        settings=F.Settings(atol=1e8, rtol=1e-10, transient=True, final_time=FINAL_TIME,
-                            stepsize=FINAL_TIME / N_STEPS),
+        settings=F.Settings(
+            atol=1e8,
+            rtol=1e-10,
+            transient=True,
+            final_time=FINAL_TIME,
+            stepsize=FINAL_TIME / N_STEPS,
+        ),
         exports=[F.TotalVolume(field=c_i, volume=plane)],
     )
     model.show_progress_bar = False
@@ -120,7 +134,9 @@ def md_data():
     out = {}
     for interface, name in RAW_NAMES.items():
         for T in TEMPERATURES:
-            raw = pd.read_csv(HERE / "data" / "new_data" / f"D_trapped_at_{name}_{T:.0f}K.csv")
+            raw = pd.read_csv(
+                HERE / "data" / "new_data" / f"D_trapped_at_{name}_{T:.0f}K.csv"
+            )
             # the 1000 K files are shuffled and hold repeated rows, see the docstring
             raw = raw.drop_duplicates().sort_values("time(ns)", kind="stable")
             out[(interface, T)] = np.array([raw["time(ns)"] * 1e-9, raw["N_D"]])
@@ -129,7 +145,9 @@ def md_data():
 
 def relative_error(t_md, c_md, t, c):
     """The measure of Hodille et al.: int |c_MD - c| dt / int c_MD dt."""
-    return np.trapezoid(np.abs(c_md - np.interp(t_md, t, c)), t_md) / np.trapezoid(c_md, t_md)
+    return np.trapezoid(np.abs(c_md - np.interp(t_md, t, c)), t_md) / np.trapezoid(
+        c_md, t_md
+    )
 
 
 def main():
@@ -140,14 +158,35 @@ def main():
             t_md, c_md = md[(interface, T)]
             c_0 = c_md[0]
             t, c, exact = run(interface, T, c_0)
-            t, c, exact = np.insert(t, 0, 0.0), np.insert(c, 0, c_0), np.insert(exact, 0, c_0)
-            rows.append(pd.DataFrame({"interface": interface, "T": T, "t": t,
-                                      "c_i": c, "exact": exact}))
-            errors.append({"interface": interface, "T": T, "c_0": c_0,
-                           "relative_error": relative_error(t_md, c_md, t, c)})
-            print(interface, T, "final c_I", c[-1], "max rel. diff to exact",
-                  np.max(np.abs(c[1:] - exact[1:]) / exact[1:]),
-                  "error against MD", errors[-1]["relative_error"], flush=True)
+            t, c, exact = (
+                np.insert(t, 0, 0.0),
+                np.insert(c, 0, c_0),
+                np.insert(exact, 0, c_0),
+            )
+            rows.append(
+                pd.DataFrame(
+                    {"interface": interface, "T": T, "t": t, "c_i": c, "exact": exact}
+                )
+            )
+            errors.append(
+                {
+                    "interface": interface,
+                    "T": T,
+                    "c_0": c_0,
+                    "relative_error": relative_error(t_md, c_md, t, c),
+                }
+            )
+            print(
+                interface,
+                T,
+                "final c_I",
+                c[-1],
+                "max rel. diff to exact",
+                np.max(np.abs(c[1:] - exact[1:]) / exact[1:]),
+                "error against MD",
+                errors[-1]["relative_error"],
+                flush=True,
+            )
     pd.concat(rows).to_csv(HERE / "be_beo.csv", index=False)
     pd.DataFrame(errors).to_csv(HERE / "be_beo_error.csv", index=False)
     plot()
@@ -161,8 +200,16 @@ def plot():
         for T, colour in zip(TEMPERATURES, PALETTE):
             sub = df[(df.interface == interface) & (df["T"] == T)]
             t_md, c_md = md[(interface, T)]
-            ax.plot(t_md * 1e9, c_md, "o", ms=1.2, color=colour, alpha=0.3, mew=0,
-                    rasterized=True)
+            ax.plot(
+                t_md * 1e9,
+                c_md,
+                "o",
+                ms=1.2,
+                color=colour,
+                alpha=0.3,
+                mew=0,
+                rasterized=True,
+            )
             ax.plot(sub.t * 1e9, sub.c_i, color=colour, label=f"{T:.0f} K")
         ax.set_xlabel("Time (ns)")
         ax.set_xlim(0, FINAL_TIME * 1e9)

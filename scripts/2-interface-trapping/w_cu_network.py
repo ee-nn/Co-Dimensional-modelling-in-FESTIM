@@ -42,11 +42,16 @@ T_START = {340.0: 1e-6, 430.0: 1e-9, 550.0: 1e-12}
 def run(T, final_time, reservoir=True):
     nu = S.frequencies(T, corrected=True)
     tungsten = F.VolumeSubdomain1D(
-        id=1, borders=[0.0, L_W], material=F.Material(D_0=D_RESERVOIR, E_D=0.0) if reservoir
+        id=1,
+        borders=[0.0, L_W],
+        material=F.Material(D_0=D_RESERVOIR, E_D=0.0)
+        if reservoir
         else F.Material(D_0=D_W_0, E_D=E_D_W),
     )
     plane = F.VolumeSubdomain(
-        id=2, dim=0, material=F.Material(D_0=1.0, E_D=0.0),
+        id=2,
+        dim=0,
+        material=F.Material(D_0=1.0, E_D=0.0),
         locator=lambda x: np.isclose(x[0], L_W, rtol=0.0, atol=1e-15),
     )
     left = F.SurfaceSubdomain1D(id=3, x=0.0)
@@ -59,39 +64,64 @@ def run(T, final_time, reservoir=True):
     sources, bcs = [], []
     for i, j, *_ in S.EDGES:
         if i in S.W_SITES:  # tungsten -> first interfacial site
+
             def f(cw, cj, i=i, j=j):
                 return nu[(i, j)] * S.LAYER[i] * cw * blocking(cj, j) - nu[(j, i)] * cj
 
             pair = {"cw": c_w, "cj": site[j]}
-            sources.append(F.ParticleSource(value=f, species=site[j], volume=plane,
-                                            species_dependent_value=pair))
-            bcs.append(F.ParticleFluxBC(subdomain=plane, species=c_w,
-                                        value=lambda cw, cj, f=f: -f(cw, cj),
-                                        species_dependent_value=pair))
+            sources.append(
+                F.ParticleSource(
+                    value=f, species=site[j], volume=plane, species_dependent_value=pair
+                )
+            )
+            bcs.append(
+                F.ParticleFluxBC(
+                    subdomain=plane,
+                    species=c_w,
+                    value=lambda cw, cj, f=f: -f(cw, cj),
+                    species_dependent_value=pair,
+                )
+            )
             continue
 
         def f(ci, cj, i=i, j=j):
             return nu[(i, j)] * ci * blocking(cj, j) - nu[(j, i)] * cj * blocking(ci, i)
 
         pair = {"ci": site[i], "cj": site[j]}
-        sources.append(F.ParticleSource(value=f, species=site[j], volume=plane,
-                                        species_dependent_value=pair))
-        sources.append(F.ParticleSource(value=lambda ci, cj, f=f: -f(ci, cj),
-                                        species=site[i], volume=plane,
-                                        species_dependent_value=pair))
+        sources.append(
+            F.ParticleSource(
+                value=f, species=site[j], volume=plane, species_dependent_value=pair
+            )
+        )
+        sources.append(
+            F.ParticleSource(
+                value=lambda ci, cj, f=f: -f(ci, cj),
+                species=site[i],
+                volume=plane,
+                species_dependent_value=pair,
+            )
+        )
 
     settings = F.Settings(atol=1e-8, rtol=1e-10, transient=True, final_time=final_time)
     settings.stepsize = F.Stepsize(
-        initial_value=T_START[T], growth_factor=1.12, cutback_factor=0.5,
-        target_nb_iterations=100, max_stepsize=lambda t: max(t / 15, T_START[T]),
+        initial_value=T_START[T],
+        growth_factor=1.12,
+        cutback_factor=0.5,
+        target_nb_iterations=100,
+        max_stepsize=lambda t: max(t / 15, T_START[T]),
     )
     model = F.HydrogenTransportProblemDiscontinuous(
         mesh=F.Mesh1D(np.linspace(0.0, L_W, 21)),
         species=[c_w, *site.values()],
         subdomains=[tungsten, plane, left],
         sources=sources,
-        boundary_conditions=[*bcs, F.FixedConcentrationBC(subdomain=left, value=C_W_FIXED, species=c_w)],
-        initial_conditions=[F.InitialConcentration(value=C_W_FIXED, species=c_w, volume=tungsten)],
+        boundary_conditions=[
+            *bcs,
+            F.FixedConcentrationBC(subdomain=left, value=C_W_FIXED, species=c_w),
+        ],
+        initial_conditions=[
+            F.InitialConcentration(value=C_W_FIXED, species=c_w, volume=tungsten)
+        ],
         temperature=T,
         settings=settings,
         exports=[F.TotalVolume(field=site[s], volume=plane) for s in SITES],
@@ -141,16 +171,37 @@ def plot():
     fig, (ax, ax2) = plt.subplots(1, 2, figsize=(COL2, 2.5))
     sub = df[df["T"] == 340.0]
     limited = pd.read_csv(HERE / "w_cu_network_diffusion_limited.csv")
-    labels = {4: "Oh-4 (interface)", 63: "Oh-63 (interface)", 2: "Oh-2 (Cu side)",
-              54: "Oh-54 (Cu side)"}
+    labels = {
+        4: "Oh-4 (interface)",
+        63: "Oh-63 (interface)",
+        2: "Oh-2 (Cu side)",
+        54: "Oh-54 (Cu side)",
+    }
     colours = {4: PALETTE[0], 63: "#3f8f7a", 2: PALETTE[2], 54: PALETTE[1]}
     for s in SHOWN:
         ax.loglog(sub.t, sub[s], color=colours[s], label=labels[s])
-        ax.plot(limited.t.iloc[-1], S.TABLE_5[s], "o", ms=4, mfc="white", mec=colours[s],
-                mew=0.9, clip_on=False, zorder=5)
-    ax.plot([], [], "o", ms=4, mfc="white", mec="grey", mew=0.9, label="Silva-Solis, steady")
-    ax.loglog(limited.t, limited["4"], color=colours[4], ls="--", lw=1.0,
-              label=r"Oh-4, fed through 1 $\mu$m of W")
+        ax.plot(
+            limited.t.iloc[-1],
+            S.TABLE_5[s],
+            "o",
+            ms=4,
+            mfc="white",
+            mec=colours[s],
+            mew=0.9,
+            clip_on=False,
+            zorder=5,
+        )
+    ax.plot(
+        [], [], "o", ms=4, mfc="white", mec="grey", mew=0.9, label="Silva-Solis, steady"
+    )
+    ax.loglog(
+        limited.t,
+        limited["4"],
+        color=colours[4],
+        ls="--",
+        lw=1.0,
+        label=r"Oh-4, fed through 1 $\mu$m of W",
+    )
     ax.axvline(S.TAU_S[340.0], color="grey", lw=0.6, ls=":")
     ax.set_xlim(1e-4, limited.t.iloc[-1])
     ax.set_ylim(1e2, 1e22)
@@ -160,12 +211,27 @@ def plot():
     ax.set_title("(a)  340 K", loc="left")
 
     inv_T = 1000 / summary["T"]
-    ax2.semilogy(inv_T, 1 / summary.tau_s, "o-", ms=4, color=PALETTE[0], label="this work")
-    ax2.semilogy(inv_T, 1 / summary.tau_s_thesis, "s", ms=4, mfc="white", mec=PALETTE[2],
-                 label="Silva-Solis")
+    ax2.semilogy(
+        inv_T, 1 / summary.tau_s, "o-", ms=4, color=PALETTE[0], label="this work"
+    )
+    ax2.semilogy(
+        inv_T,
+        1 / summary.tau_s_thesis,
+        "s",
+        ms=4,
+        mfc="white",
+        mec=PALETTE[2],
+        label="Silva-Solis",
+    )
     x = np.linspace(inv_T.min(), inv_T.max(), 50)
-    ax2.semilogy(x, 7.84e12 * np.exp(-1.01 / (S.K_B * 1000 / x)), color=PALETTE[2], lw=0.8,
-                 ls="--", label="Silva-Solis, Arrhenius fit")
+    ax2.semilogy(
+        x,
+        7.84e12 * np.exp(-1.01 / (S.K_B * 1000 / x)),
+        color=PALETTE[2],
+        lw=0.8,
+        ls="--",
+        label="Silva-Solis, Arrhenius fit",
+    )
     ax2.set_xlabel(r"$1000/T$ (K$^{-1}$)")
     ax2.set_ylabel(r"Characteristic frequency $1/\tau_\mathrm{s}$ (s$^{-1}$)")
     ax2.legend()

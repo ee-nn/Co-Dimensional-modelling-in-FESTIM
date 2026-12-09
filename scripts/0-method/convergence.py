@@ -164,15 +164,24 @@ def plot(df):
         marker, ls = styles[dim]
         for field, colour in (("bulk", PALETTE[0]), ("manifold", PALETTE[2])):
             ax.loglog(
-                sub.h, sub[field], marker=marker, ls=ls, color=colour, ms=4,
+                sub.h,
+                sub[field],
+                marker=marker,
+                ls=ls,
+                color=colour,
+                ms=4,
                 label=f"{field}, {dim}D",
             )
             rate = np.polyfit(np.log(sub.h), np.log(sub[field]), 1)[0]
             print(f"{dim}D {field}: fitted order {rate:.2f}")
     h = np.array([df.h.min(), df.h.max()])
     ax.loglog(h, 0.02 * (h / h[1]) ** 2, color="grey", lw=0.8)
-    ax.annotate(r"$h^2$", (h[0] * 1.6, 0.02 * (h[0] * 1.6 / h[1]) ** 2 * 0.35),
-                color="grey", fontsize=7)
+    ax.annotate(
+        r"$h^2$",
+        (h[0] * 1.6, 0.02 * (h[0] * 1.6 / h[1]) ** 2 * 0.35),
+        color="grey",
+        fontsize=7,
+    )
     ax.set_xlabel(r"Cell size $h$")
     ax.set_ylabel(r"Relative $L^2$ error")
     ax.legend(ncol=2, loc="lower right", handlelength=2.4, columnspacing=1.0)

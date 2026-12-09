@@ -94,8 +94,10 @@ def chain_steady_state(T, path, corrected):
 
 
 if __name__ == "__main__":
-    for label, corrected, table in (("uncorrected", False, TABLE_2_KINETIC),
-                                    ("corrected", True, TABLE_3)):
+    for label, corrected, table in (
+        ("uncorrected", False, TABLE_2_KINETIC),
+        ("corrected", True, TABLE_3),
+    ):
         print(label, "(ours / thesis):")
         for path in (GREEN, PINK):
             c = chain_steady_state(340.0, path, corrected)

@@ -106,9 +106,7 @@ def main():
     lc = LineCollection(
         segments, array=values, cmap=cmap, norm=cf.norm, lw=3.0, capstyle="butt"
     )
-    ax.add_collection(
-        LineCollection(segments, colors="white", lw=4.6, capstyle="butt")
-    )
+    ax.add_collection(LineCollection(segments, colors="white", lw=4.6, capstyle="butt"))
     ax.add_collection(lc)
     ax.set_aspect("equal")
     ax.set_xlabel(r"$x$")
@@ -116,7 +114,11 @@ def main():
     ax.set_xticks([0, 0.5, 1])
     ax.set_yticks([0, 0.5, 1])
     ax.annotate(
-        r"manifold $\Gamma$", (0.3, 0.52), (0.3, 0.8), ha="center", fontsize=7,
+        r"manifold $\Gamma$",
+        (0.3, 0.52),
+        (0.3, 0.8),
+        ha="center",
+        fontsize=7,
         arrowprops={"arrowstyle": "-", "lw": 0.6},
     )
     ax.text(0.8, 0.12, r"bulk $\Omega$", ha="center", fontsize=7)
@@ -129,7 +131,9 @@ def main():
     xg, cg = sorted_line(c_g)
     ax2.plot(xg[:, 0], cg, color=PALETTE[2], label=r"manifold, $c_\Gamma$")
     ax2.plot(
-        xy[on_line, 0][order], c.x.array[on_line][order], color=PALETTE[0],
+        xy[on_line, 0][order],
+        c.x.array[on_line][order],
+        color=PALETTE[0],
         label=r"bulk on $y=0.5$, $c$",
     )
     ax2.plot([0, 1], [1, 0], color="grey", lw=0.9, ls="--", label="bulk, no manifold")

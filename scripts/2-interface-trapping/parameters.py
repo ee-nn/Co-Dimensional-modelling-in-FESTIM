@@ -88,7 +88,9 @@ def rates(T):
 def partition(T):
     """Equilibrium ratio c_Cu / c_W across the interface, dilute limit."""
     r = rates(T)
-    return (r["w_to_i"] * LAMBDA_W * r["i_to_cu"]) / (r["i_to_w"] * r["cu_to_i"] * LAMBDA_CU)
+    return (r["w_to_i"] * LAMBDA_W * r["i_to_cu"]) / (
+        r["i_to_w"] * r["cu_to_i"] * LAMBDA_CU
+    )
 
 
 # ---- NOMINAL geometry and loading ----
@@ -99,7 +101,19 @@ C_SURFACE = 1.0e20  # m-3, mobile concentration held on the plasma-facing surfac
 if __name__ == "__main__":
     print("site energies (eV):  ", np.round(_sites, 3))
     print("saddle energies (eV):", np.round(_saddles, 3))
-    for name in "E_W_TO_I E_I_TO_W E_I_TO_CU E_CU_TO_I E_INTERFACE E_CU N_SITES".split():
+    for name in [
+        "E_W_TO_I",
+        "E_I_TO_W",
+        "E_I_TO_CU",
+        "E_CU_TO_I",
+        "E_INTERFACE",
+        "E_CU",
+        "N_SITES",
+    ]:
         print(f"{name:12s} {globals()[name]:.4g}")
     for T in TEMPERATURES:
-        print(T, {k: f"{v:.3e}" for k, v in rates(T).items()}, f"c_Cu/c_W = {partition(T):.3e}")
+        print(
+            T,
+            {k: f"{v:.3e}" for k, v in rates(T).items()},
+            f"c_Cu/c_W = {partition(T):.3e}",
+        )

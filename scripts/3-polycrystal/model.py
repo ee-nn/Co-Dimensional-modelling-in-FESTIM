@@ -34,8 +34,16 @@ GB_IN_ID, GB_OUT_ID = 40001, 40002
 
 
 def build(
-    dim=2, n_grains=30, seed=0, h_gb=0.015, h_bulk=0.04,
-    d_gb=1e3, k_t=1e2, k_d=1e4, final_time=0.3, n_steps=150,
+    dim=2,
+    n_grains=30,
+    seed=0,
+    h_gb=0.015,
+    h_bulk=0.04,
+    d_gb=1e3,
+    k_t=1e2,
+    k_d=1e4,
+    final_time=0.3,
+    n_steps=150,
 ):
     mesh, ct, ft, gb_measure = polycrystal(dim, n_grains, seed, h_gb, h_bulk)
     lattice = F.Material(D_0=1.0, E_D=0.0)
@@ -52,8 +60,14 @@ def build(
     )
     # the loaded and exit faces, one surface per grain touching them
     tags = np.unique(ft.values)
-    left = {int(t) - LEFT_ID: F.SurfaceSubdomain(id=int(t)) for t in tags if LEFT_ID < t < RIGHT_ID}
-    right = {int(t) - RIGHT_ID: F.SurfaceSubdomain(id=int(t)) for t in tags if t > RIGHT_ID}
+    left = {
+        int(t) - LEFT_ID: F.SurfaceSubdomain(id=int(t))
+        for t in tags
+        if LEFT_ID < t < RIGHT_ID
+    }
+    right = {
+        int(t) - RIGHT_ID: F.SurfaceSubdomain(id=int(t)) for t in tags if t > RIGHT_ID
+    }
 
     species = [F.Species(f"c_{g.id}", subdomains=[g]) for g in grains]
     sigma = F.Species("sigma", subdomains=[network])
@@ -64,13 +78,17 @@ def build(
         sources.append(
             F.ParticleSource(
                 value=lambda c, s: k_t * c - k_d * s,
-                species=sigma, volume=network, species_dependent_value=pair,
+                species=sigma,
+                volume=network,
+                species_dependent_value=pair,
             )
         )
         bcs.append(
             F.ParticleFluxBC(
-                subdomain=network, species=spe,
-                value=lambda c, s: -(k_t * c - k_d * s), species_dependent_value=pair,
+                subdomain=network,
+                species=spe,
+                value=lambda c, s: -(k_t * c - k_d * s),
+                species_dependent_value=pair,
             )
         )
     bcs += [
@@ -96,7 +114,10 @@ def build(
         boundary_conditions=bcs,
         temperature=500,
         settings=settings,
-        exports=[F.SurfaceFlux(field=species[g - 1], surface=surf) for g, surf in right.items()]
+        exports=[
+            F.SurfaceFlux(field=species[g - 1], surface=surf)
+            for g, surf in right.items()
+        ]
         + [F.SurfaceFlux(field=sigma, surface=gb_out)],
     )
     model.volume_meshtags = ct
@@ -123,11 +144,16 @@ if __name__ == "__main__":
         (3, {"n_grains": 12, "h_gb": 0.07, "h_bulk": 0.12}),
     ):
         t0 = time.time()
-        model, grains, network, species, sigma, info = build(dim=dim, n_steps=20, **kwargs)
+        model, grains, network, species, sigma, info = build(
+            dim=dim, n_steps=20, **kwargs
+        )
         model.initialise()
         t1 = time.time()
         model.run()
         t, lattice, boundary = exit_flux(model, info)
-        print(f"{dim}D: initialise {t1 - t0:.1f} s, 20 steps {time.time() - t1:.1f} s, "
-              f"lattice flux {lattice[-1]:.4g}, network flux {boundary[-1]:.4g}, "
-              f"sigma max {get(sigma, network).x.array.max():.4g}", flush=True)
+        print(
+            f"{dim}D: initialise {t1 - t0:.1f} s, 20 steps {time.time() - t1:.1f} s, "
+            f"lattice flux {lattice[-1]:.4g}, network flux {boundary[-1]:.4g}, "
+            f"sigma max {get(sigma, network).x.array.max():.4g}",
+            flush=True,
+        )

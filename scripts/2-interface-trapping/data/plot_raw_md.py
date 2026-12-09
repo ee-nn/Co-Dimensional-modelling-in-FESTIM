@@ -51,17 +51,41 @@ start_000m1 = time_000m1 <= 0.5
 
 fig, (left, right) = plt.subplots(1, 2, figsize=(11, 4))
 
-left.plot(time_0001[start_0001], N_750K_0001[start_0001], ".-", linewidth=0.5, label="750 K")
-left.plot(time_0001[start_0001], N_1000K_0001[start_0001], ".-", linewidth=0.5, label="1000 K")
-left.plot(time_0001[start_0001], N_1250K_0001[start_0001], ".-", linewidth=0.5, label="1250 K")
+left.plot(
+    time_0001[start_0001], N_750K_0001[start_0001], ".-", linewidth=0.5, label="750 K"
+)
+left.plot(
+    time_0001[start_0001], N_1000K_0001[start_0001], ".-", linewidth=0.5, label="1000 K"
+)
+left.plot(
+    time_0001[start_0001], N_1250K_0001[start_0001], ".-", linewidth=0.5, label="1250 K"
+)
 left.set_title("D_trapped_at_0001.csv, first 0.5 ns")
 left.set_xlabel("time (ns)")
 left.set_ylabel("N_D (m-2)")
 left.legend()
 
-right.plot(time_000m1[start_000m1], N_750K_000m1[start_000m1], ".-", linewidth=0.5, label="750 K")
-right.plot(time_000m1[start_000m1], N_1000K_000m1[start_000m1], ".-", linewidth=0.5, label="1000 K")
-right.plot(time_000m1[start_000m1], N_1250K_000m1[start_000m1], ".-", linewidth=0.5, label="1250 K")
+right.plot(
+    time_000m1[start_000m1],
+    N_750K_000m1[start_000m1],
+    ".-",
+    linewidth=0.5,
+    label="750 K",
+)
+right.plot(
+    time_000m1[start_000m1],
+    N_1000K_000m1[start_000m1],
+    ".-",
+    linewidth=0.5,
+    label="1000 K",
+)
+right.plot(
+    time_000m1[start_000m1],
+    N_1250K_000m1[start_000m1],
+    ".-",
+    linewidth=0.5,
+    label="1250 K",
+)
 right.set_title("D_trapped_at_000-1.csv, first 0.5 ns")
 right.set_xlabel("time (ns)")
 right.set_ylabel("N_D (m-2)")
