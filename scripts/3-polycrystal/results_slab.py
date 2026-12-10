@@ -14,7 +14,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import pandas as pd
 from common import *
 from matplotlib.collections import LineCollection
-from model_slabs import (
+from matplotlib.lines import Line2D
+from model_slab import (
     D_LATTICE,
     DELTA,
     DIFFUSIVITY_RATIO,
@@ -31,9 +32,9 @@ SLAB_RESULTS = "diffusion_regimes"
 SLAB_FIELDS = "parallel_slab_fields"
 # Each row gives the lattice diffusion length, plotted depth limit, and depth unit.
 SLAB_FIELD_CASES = {
-    "A": (4 * SPACING, 12, "µm"),
-    "B": (10 * DELTA, 1, "µm"),
-    "C": (0.025 * DELTA, 8, "nm"),
+    "A": (4 * SPACING, 4, "µm"),
+    "B": (10 * DELTA, 0.4, "µm"),
+    "C": (0.025 * DELTA, 2, "nm"),
 }
 
 
@@ -89,13 +90,9 @@ def plot_slabs():
         )
 
     references = (
-        ("C", PALETTE[2], r"C (independent), $\ell\leq 0.1\delta$"),
-        (
-            "B",
-            PALETTE[1],
-            r"B (Whipple), $5\delta\leq\ell\leq 0.33L$",
-        ),
-        ("A", PALETTE[0], r"A (Hart), $\ell\geq 2.5L$"),
+        ("C", PALETTE[2], r"Type C, $\ell\lesssim 0.1\delta$"),
+        ("B", PALETTE[1], r"Type B, $5\delta\lesssim\ell\lesssim 0.33\Delta$"),
+        ("A", PALETTE[0], r"Type A, $\ell\gtrsim 2.5\Delta$"),
     )
     for regime, colour, label in references:
         lower, upper = REGIME_LIMITS[regime]
@@ -128,16 +125,19 @@ def plot_slabs():
         "top", functions=(lambda value: value * scale, lambda value: value / scale)
     )
     top.set_xlabel(r"$\ell/\delta$")
-    ax.set_xlabel(r"$\ell/L=\sqrt{D_\mathrm{L}t}/L$")
+    ax.set_xlabel(r"$\ell/\Delta=\sqrt{D_\mathrm{L}t}/\Delta$")
     ax.set_ylabel(r"Uptake-equivalent diffusivity $D_\mathrm{uptake}/D_\mathrm{L}$")
-    ticks = [4, 10, 20, 50, 100]
+    ticks = [2, 3, 4, 6, 10]
     ax.set_yticks(ticks, labels=ticks)
     ax.tick_params(axis="y", which="minor", labelleft=False)
-    ax.legend(
-        loc="upper left",
-        title=rf"$D_\mathrm{{gb}}/D_\mathrm{{L}}={DIFFUSIVITY_RATIO:g}$",
-        title_fontsize=8,
-    )
+    coefficient, exponent = f"{DIFFUSIVITY_RATIO:e}".split("e")
+    coefficient = float(coefficient)
+    power = rf"10^{{{int(exponent)}}}"
+    ratio = power if coefficient == 1 else rf"{coefficient:g}\times {power}"
+    ratio_label = rf"$D_\mathrm{{gb}}/D_\mathrm{{L}}={ratio}$"
+    ratio_heading = Line2D([], [], linestyle="none", label=ratio_label)
+    handles, _ = ax.get_legend_handles_labels()
+    ax.legend(handles=[ratio_heading, *handles], loc="upper left")
     fig.tight_layout()
     savefig(fig, __file__, SLAB_RESULTS)
 
@@ -172,6 +172,7 @@ def plot_slab_fields():
 
     levels = np.linspace(0, 1, 11)
     norm = plt.Normalize(0, 1)
+    centres = (0.5, 1.5, 2.5)
     fig, axes = plt.subplots(1, 3, figsize=(COL2, 2.7), layout="constrained")
     with np.load(path) as snapshots:
         for panel, (regime, (_, depth_limit, unit)), ax in zip(
@@ -184,7 +185,7 @@ def plot_slab_fields():
             bulk = np.clip(snapshots[f"{regime}_bulk"], 0, 1)
             boundary_depth = snapshots[f"{regime}_boundary_depth"] / unit_m
             boundary_values = np.clip(snapshots[f"{regime}_boundary"], 0, 1)
-            for centre in (0.5, 1.5, 2.5):
+            for centre in centres:
                 for side in (-1, 1):
                     ax.tricontourf(
                         centre + side * offset,
@@ -217,10 +218,40 @@ def plot_slab_fields():
             ax.set_xticks([0, 1, 2, 3])
             ax.set_yticks(np.linspace(0, depth_limit, 5))
             ax.yaxis.set_major_formatter("{x:g}")
-            ax.set_xlabel(r"$x/L$")
+            ax.set_xlabel(r"$x/\Delta$")
             ax.set_ylabel(f"Depth ({unit})")
             ax.set_title(f"({panel}) Type {regime}", loc="left")
             ax.axhline(0, color="0.25", lw=0.6, clip_on=False)
+
+            if regime == "B":
+                first, second, third = centres
+                dimension_depth = 0.75 * depth_limit
+                label_depth = dimension_depth - 0.03 * depth_limit
+                arrow = dict(color="0.2", lw=0.7, shrinkA=0, shrinkB=0)
+                ax.annotate(
+                    "",
+                    xy=(third, dimension_depth),
+                    xytext=(second, dimension_depth),
+                    arrowprops={**arrow, "arrowstyle": "<->"},
+                )
+                ax.text(
+                    (second + third) / 2,
+                    label_depth,
+                    r"$\Delta$",
+                    ha="center",
+                    va="bottom",
+                )
+
+                # The slab is too thin for arrowheads to fit between its edges.
+                half_width = DELTA / (2 * SPACING)
+                for side in (-1, 1):
+                    ax.annotate(
+                        "",
+                        xy=(first + side * half_width, dimension_depth),
+                        xytext=(first + side * 0.25, dimension_depth),
+                        arrowprops={**arrow, "arrowstyle": "->"},
+                    )
+                ax.text(first, label_depth, r"$\delta$", ha="center", va="bottom")
 
     fig.colorbar(
         plt.cm.ScalarMappable(norm=norm, cmap=cmap),
