@@ -2,6 +2,7 @@
 
 Writes ``diffusion_regimes.csv`` and ``diffusion_regimes.pdf`` for the uptake sweep.
 Writes ``parallel_slab_fields.npz`` and ``parallel_slab_fields.pdf`` for the snapshots.
+The full run also writes ``parallel_slab_regimes.pdf`` with both plots side by side.
 Use ``--slabs`` for the sweep alone or ``--slab-fields`` for the concentration panels.
 Use ``--plot`` to redraw the selected figures from saved data.
 """
@@ -30,6 +31,7 @@ from model_slab import (
 HERE = pathlib.Path(__file__).resolve().parent
 SLAB_RESULTS = "diffusion_regimes"
 SLAB_FIELDS = "parallel_slab_fields"
+COMBINED_RESULTS = "parallel_slab_regimes"
 # Lattice diffusion length at each snapshot time.
 SLAB_FIELD_CASES = {
     "A": 4 * SPACING,
@@ -61,6 +63,13 @@ def run_slabs():
 
 
 def plot_slabs():
+    fig, ax = plt.subplots(figsize=(COL1, 2.8))
+    draw_slabs(ax)
+    fig.tight_layout()
+    savefig(fig, __file__, SLAB_RESULTS)
+
+
+def draw_slabs(ax):
     """Plot the diffusivity inferred by matching uptake to a homogeneous half-space."""
     path = HERE / f"{SLAB_RESULTS}.csv"
     if not path.is_file():
@@ -73,7 +82,6 @@ def plot_slabs():
             f"Run results_slab.py --slabs to regenerate {path.name} for the time sweep."
         )
     df = df.sort_values("length_m")
-    fig, ax = plt.subplots(figsize=(COL1, 2.8))
     # At fixed time and surface concentration, half-space uptake scales as sqrt(D).
 
     for shorter, longer in (("C", "B"), ("B", "A")):
@@ -138,8 +146,6 @@ def plot_slabs():
     ratio_heading = Line2D([], [], linestyle="none", label=ratio_label)
     handles, _ = ax.get_legend_handles_labels()
     ax.legend(handles=[ratio_heading, *handles], loc="upper left")
-    fig.tight_layout()
-    savefig(fig, __file__, SLAB_RESULTS)
 
 
 def run_slab_fields():
@@ -163,6 +169,13 @@ def run_slab_fields():
 
 
 def plot_slab_fields():
+    fig = plt.figure(figsize=(COL1, 4.25), layout="constrained")
+    fig.get_layout_engine().set(w_pad=0.1)
+    draw_slab_fields(fig)
+    savefig(fig, __file__, SLAB_FIELDS)
+
+
+def draw_slab_fields(fig):
     """Show the simulated co-dimensional half-cell at each observation time."""
     path = HERE / f"{SLAB_FIELDS}.npz"
     if not path.is_file():
@@ -172,17 +185,13 @@ def plot_slab_fields():
 
     levels = np.linspace(0, 1, 11)
     norm = plt.Normalize(0, 1)
-    half_slab = DELTA / (2 * SPACING)
-    half_grain = (SPACING - DELTA) / (2 * SPACING)
-    fig, axes = plt.subplots(
-        3, 1, sharex=True, sharey=True, figsize=(COL1, 4.25), layout="constrained"
-    )
-    fig.get_layout_engine().set(w_pad=0.1)
+    half_grain = (SPACING - DELTA) / 2
+    axes = fig.subplots(3, 1, sharex=True, sharey=True)
     with np.load(path) as snapshots:
         for panel, (regime, length), ax in zip("abc", SLAB_FIELD_CASES.items(), axes):
             depth = snapshots[f"{regime}_depth"] / length
             # Saved offsets include the half-slab width used to mirror the old panels.
-            transverse = snapshots[f"{regime}_offset"] - half_slab
+            transverse = SPACING * snapshots[f"{regime}_offset"] - DELTA / 2
             triangles = snapshots[f"{regime}_triangles"]
             bulk = np.clip(snapshots[f"{regime}_bulk"], 0, 1)
             boundary_depth = snapshots[f"{regime}_boundary_depth"] / length
@@ -205,34 +214,15 @@ def plot_slab_fields():
             ax.spines["bottom"].set_visible(False)
             ax.set_title(f"({panel}) Type {regime}", loc="left")
 
-            if regime == "B":
-                dimension_depth = 100
-                ax.annotate(
-                    "",
-                    xy=(dimension_depth, half_grain),
-                    xytext=(dimension_depth, 0),
-                    arrowprops=dict(
-                        arrowstyle="<->", color="0.2", lw=0.7, shrinkA=0, shrinkB=0
-                    ),
-                )
-                ax.annotate(
-                    r"$(\Delta-\delta)/2$",
-                    (dimension_depth, half_grain / 2),
-                    xytext=(-5, 0),
-                    textcoords="offset points",
-                    ha="right",
-                    va="center",
-                )
-
     # Each snapshot spans the same depth in units of its lattice diffusion length.
     ax = axes[-1]
     ax.set_xscale("symlog", linthresh=1)
     ax.set_xlim(0, depth.max())
     ax.set_xticks([0, 1, 10, 100, 500], labels=["0", "1", "10", "100", "500"])
     ax.set_ylim(0, half_grain)
-    ax.set_yticks([0, half_grain / 2, half_grain], labels=["0", "", f"{half_grain:g}"])
+    ax.set_yticks([0, half_grain], labels=["0", r"$(\Delta-\delta)/2$"])
     ax.set_xlabel(r"Depth $x/\ell$")
-    fig.supylabel(r"Transverse position $y/\Delta$")
+    fig.supylabel(r"Transverse position $y$")
     fig.colorbar(
         plt.cm.ScalarMappable(norm=norm, cmap=cmap),
         ax=axes,
@@ -242,7 +232,17 @@ def plot_slab_fields():
         ticks=[0, 0.5, 1],
         label="Concentration / loaded-face value",
     )
-    savefig(fig, __file__, SLAB_FIELDS)
+
+
+def plot_combined_slabs():
+    fig = plt.figure(figsize=(COL2, 3.65), layout="constrained")
+    fig.get_layout_engine().set(w_pad=0.1)
+    fields, regimes = fig.subfigures(1, 2, wspace=0.04, width_ratios=(1, 1.08))
+    draw_slab_fields(fields)
+    ax = regimes.subplots()
+    draw_slabs(ax)
+    ax.set_title("(d)", loc="left")
+    savefig(fig, __file__, COMBINED_RESULTS)
 
 
 if __name__ == "__main__":
@@ -253,3 +253,4 @@ if __name__ == "__main__":
         plot_slabs() if plot_only else run_slabs()
         if "--slabs" not in sys.argv:
             plot_slab_fields() if plot_only else run_slab_fields()
+            plot_combined_slabs()

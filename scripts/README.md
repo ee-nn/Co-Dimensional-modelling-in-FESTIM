@@ -34,7 +34,8 @@ figure from the committed CSV without solving.
 | `3-polycrystal/` | Sec. 6 | `results_slab.py` (uses `model_slab.py`) | `diffusion_regimes.csv`, `diffusion_regimes.pdf`, `parallel_slab_fields.npz`, `parallel_slab_fields.pdf` | Several minutes |
 
 Use `results_slab.py --slabs` for the uptake sweep alone or `results_slab.py --slab-fields`
-for the concentration panels. Add `--plot` to redraw from saved data.
+for the concentration panels. The full run also writes `parallel_slab_regimes.pdf` with
+both plots side by side. Add `--plot` to redraw from saved data.
 
 `common.py` holds the plotting style and small post-processing helpers shared
 by all of them.
