@@ -31,11 +31,11 @@ figure from the committed CSV without solving.
 | `2-interface-trapping/` | Sec. 5 | `w_cu_network.py` (uses `silva_solis.py`) | `w_cu_network*.csv`, `w_cu_network.pdf` | 3 min |
 | `2-interface-trapping/` | Sec. 5 | `sweep.py` (uses `model.py`, `parameters.py`) | `delay.csv`, `transients.csv`, `interface_trapping.pdf` | 20 min |
 | `3-polycrystal/` | Sec. 6 | `results_voronoi.py` (uses `model_voronoi.py`, `voronoi.py`) | `breakthrough.csv`, `snapshot_2d.npz`, `polycrystal.pdf` | 3 min |
-| `3-polycrystal/` | Sec. 6 | `results_slab.py` (uses `model_slab.py`) | `diffusion_regimes.csv`, `diffusion_regimes.pdf`, `parallel_slab_fields.npz`, `parallel_slab_fields.pdf` | Several minutes |
+| `3-polycrystal/` | Sec. 6 | `results_slab.py` (uses `model_slab.py`) | `diffusion_regimes.csv`, `parallel_slab_fields.npz`, `parallel_slab_regimes.pdf` | Several minutes |
 
-Use `results_slab.py --slabs` for the uptake sweep alone or `results_slab.py --slab-fields`
-for the concentration panels. The full run also writes `parallel_slab_regimes.pdf` with
-both plots side by side. Add `--plot` to redraw from saved data.
+Use `results_slab.py --slabs` to run the uptake sweep alone or
+`results_slab.py --slab-fields` to run the concentration snapshots alone.
+Use `results_slab.py --plot` to redraw the combined figure from saved data.
 
 `common.py` holds the plotting style and small post-processing helpers shared
 by all of them.
