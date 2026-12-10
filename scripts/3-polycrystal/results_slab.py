@@ -1,10 +1,9 @@
 """Parallel-slab results for the Harrison diffusion regimes.
 
-Writes ``diffusion_regimes.csv`` and ``diffusion_regimes.pdf`` for the uptake sweep.
-Writes ``parallel_slab_fields.npz`` and ``parallel_slab_fields.pdf`` for the snapshots.
-The full run also writes ``parallel_slab_regimes.pdf`` with both plots side by side.
-Use ``--slabs`` for the sweep alone or ``--slab-fields`` for the concentration panels.
-Use ``--plot`` to redraw the selected figures from saved data.
+Writes the uptake sweep to ``diffusion_regimes.csv`` and the snapshots to
+``parallel_slab_fields.npz``. The full run plots both in ``parallel_slab_regimes.pdf``.
+Use ``--slabs`` to run the sweep alone or ``--slab-fields`` to run the snapshots alone.
+Use ``--plot`` to redraw the combined figure from saved data.
 """
 
 import pathlib
@@ -59,14 +58,6 @@ def run_slabs():
             flush=True,
         )
     pd.DataFrame(rows).to_csv(HERE / f"{SLAB_RESULTS}.csv", index=False)
-    plot_slabs()
-
-
-def plot_slabs():
-    fig, ax = plt.subplots(figsize=(COL1, 2.8))
-    draw_slabs(ax)
-    fig.tight_layout()
-    savefig(fig, __file__, SLAB_RESULTS)
 
 
 def draw_slabs(ax):
@@ -134,7 +125,7 @@ def draw_slabs(ax):
     )
     top.set_xlabel(r"$\ell/\delta$")
     ax.set_xlabel(r"$\ell/\Delta=\sqrt{D_\mathrm{L}t}/\Delta$")
-    ax.set_ylabel(r"Uptake-equivalent diffusivity $D_\mathrm{uptake}/D_\mathrm{L}$")
+    ax.set_ylabel(r"Effective diffusivity $D_\mathrm{eff}/D_\mathrm{L}$")
     ticks = [2, 3, 4, 6, 10]
     ax.set_yticks(ticks, labels=ticks)
     ax.tick_params(axis="y", which="minor", labelleft=False)
@@ -165,14 +156,6 @@ def run_slab_fields():
         snapshots[f"{regime}_boundary_depth"] = length * boundary_coords[:, 0]
         snapshots[f"{regime}_boundary"] = inventory / (DELTA / (2 * length))
     np.savez_compressed(HERE / f"{SLAB_FIELDS}.npz", **snapshots)
-    plot_slab_fields()
-
-
-def plot_slab_fields():
-    fig = plt.figure(figsize=(COL1, 4.25), layout="constrained")
-    fig.get_layout_engine().set(w_pad=0.1)
-    draw_slab_fields(fig)
-    savefig(fig, __file__, SLAB_FIELDS)
 
 
 def draw_slab_fields(fig):
@@ -226,7 +209,7 @@ def draw_slab_fields(fig):
     fig.colorbar(
         plt.cm.ScalarMappable(norm=norm, cmap=cmap),
         ax=axes,
-        orientation="horizontal",
+        location="right",
         fraction=0.045,
         pad=0.04,
         ticks=[0, 0.5, 1],
@@ -235,7 +218,7 @@ def draw_slab_fields(fig):
 
 
 def plot_combined_slabs():
-    fig = plt.figure(figsize=(COL2, 3.65), layout="constrained")
+    fig = plt.figure(figsize=(COL2, 2.65), layout="constrained")
     fig.get_layout_engine().set(w_pad=0.1)
     fields, regimes = fig.subfigures(1, 2, wspace=0.04, width_ratios=(1, 1.08))
     draw_slab_fields(fields)
@@ -246,11 +229,13 @@ def plot_combined_slabs():
 
 
 if __name__ == "__main__":
-    plot_only = "--plot" in sys.argv
-    if "--slab-fields" in sys.argv:
-        plot_slab_fields() if plot_only else run_slab_fields()
+    if "--plot" in sys.argv:
+        plot_combined_slabs()
+    elif "--slab-fields" in sys.argv:
+        run_slab_fields()
+    elif "--slabs" in sys.argv:
+        run_slabs()
     else:
-        plot_slabs() if plot_only else run_slabs()
-        if "--slabs" not in sys.argv:
-            plot_slab_fields() if plot_only else run_slab_fields()
-            plot_combined_slabs()
+        run_slabs()
+        run_slab_fields()
+        plot_combined_slabs()
