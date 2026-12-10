@@ -30,11 +30,11 @@ from model_slab import (
 HERE = pathlib.Path(__file__).resolve().parent
 SLAB_RESULTS = "diffusion_regimes"
 SLAB_FIELDS = "parallel_slab_fields"
-# Each row gives the lattice diffusion length, plotted depth limit, and depth unit.
+# Lattice diffusion length at each snapshot time.
 SLAB_FIELD_CASES = {
-    "A": (4 * SPACING, 4, "µm"),
-    "B": (10 * DELTA, 0.4, "µm"),
-    "C": (0.025 * DELTA, 2, "nm"),
+    "A": 4 * SPACING,
+    "B": 10 * DELTA,
+    "C": 0.025 * DELTA,
 }
 
 
@@ -144,7 +144,7 @@ def plot_slabs():
 
 def run_slab_fields():
     snapshots = {}
-    for regime, (length, _, _) in SLAB_FIELD_CASES.items():
+    for regime, length in SLAB_FIELD_CASES.items():
         model = build(length, DIFFUSIVITY_RATIO, resolved=False)
         model.initialise()
         model.run()
@@ -163,7 +163,7 @@ def run_slab_fields():
 
 
 def plot_slab_fields():
-    """Mirror the half-cell and repeat it to show three equally spaced boundaries."""
+    """Show the simulated co-dimensional half-cell at each observation time."""
     path = HERE / f"{SLAB_FIELDS}.npz"
     if not path.is_file():
         raise SystemExit(
@@ -172,91 +172,73 @@ def plot_slab_fields():
 
     levels = np.linspace(0, 1, 11)
     norm = plt.Normalize(0, 1)
-    centres = (0.5, 1.5, 2.5)
-    fig, axes = plt.subplots(1, 3, figsize=(COL2, 2.7), layout="constrained")
+    half_slab = DELTA / (2 * SPACING)
+    half_grain = (SPACING - DELTA) / (2 * SPACING)
+    fig, axes = plt.subplots(
+        3, 1, sharex=True, sharey=True, figsize=(COL1, 4.25), layout="constrained"
+    )
+    fig.get_layout_engine().set(w_pad=0.1)
     with np.load(path) as snapshots:
-        for panel, (regime, (_, depth_limit, unit)), ax in zip(
-            "abc", SLAB_FIELD_CASES.items(), axes
-        ):
-            unit_m = 1e-6 if unit == "µm" else 1e-9
-            depth = snapshots[f"{regime}_depth"] / unit_m
-            offset = snapshots[f"{regime}_offset"]
+        for panel, (regime, length), ax in zip("abc", SLAB_FIELD_CASES.items(), axes):
+            depth = snapshots[f"{regime}_depth"] / length
+            # Saved offsets include the half-slab width used to mirror the old panels.
+            transverse = snapshots[f"{regime}_offset"] - half_slab
             triangles = snapshots[f"{regime}_triangles"]
             bulk = np.clip(snapshots[f"{regime}_bulk"], 0, 1)
-            boundary_depth = snapshots[f"{regime}_boundary_depth"] / unit_m
+            boundary_depth = snapshots[f"{regime}_boundary_depth"] / length
             boundary_values = np.clip(snapshots[f"{regime}_boundary"], 0, 1)
-            for centre in centres:
-                for side in (-1, 1):
-                    ax.tricontourf(
-                        centre + side * offset,
-                        depth,
-                        triangles,
-                        bulk,
-                        levels=levels,
-                        cmap=cmap,
-                        norm=norm,
-                    )
-                points = np.column_stack(
-                    (np.full_like(boundary_depth, centre), boundary_depth)
+            ax.tricontourf(
+                depth, transverse, triangles, bulk, levels=levels, cmap=cmap, norm=norm
+            )
+            points = np.column_stack((boundary_depth, np.zeros_like(boundary_depth)))
+            segments = np.stack((points[:-1], points[1:]), axis=1)
+            ax.add_collection(
+                LineCollection(
+                    segments,
+                    array=(boundary_values[:-1] + boundary_values[1:]) / 2,
+                    cmap=cmap,
+                    norm=norm,
+                    lw=2,
+                    clip_on=False,
                 )
-                segments = np.stack((points[:-1], points[1:]), axis=1)
-                ax.add_collection(
-                    LineCollection(segments, colors="white", lw=2.2, capstyle="round")
-                )
-                ax.add_collection(
-                    LineCollection(
-                        segments,
-                        array=(boundary_values[:-1] + boundary_values[1:]) / 2,
-                        cmap=cmap,
-                        norm=norm,
-                        lw=1.3,
-                        capstyle="round",
-                    )
-                )
-            ax.set_xlim(0, 3)
-            ax.set_ylim(depth_limit, 0)
-            ax.set_xticks([0, 1, 2, 3])
-            ax.set_yticks(np.linspace(0, depth_limit, 5))
-            ax.yaxis.set_major_formatter("{x:g}")
-            ax.set_xlabel(r"$x/\Delta$")
-            ax.set_ylabel(f"Depth ({unit})")
+            )
+            ax.spines["bottom"].set_visible(False)
             ax.set_title(f"({panel}) Type {regime}", loc="left")
-            ax.axhline(0, color="0.25", lw=0.6, clip_on=False)
 
             if regime == "B":
-                first, second, third = centres
-                dimension_depth = 0.75 * depth_limit
-                label_depth = dimension_depth - 0.03 * depth_limit
-                arrow = dict(color="0.2", lw=0.7, shrinkA=0, shrinkB=0)
+                dimension_depth = 100
                 ax.annotate(
                     "",
-                    xy=(third, dimension_depth),
-                    xytext=(second, dimension_depth),
-                    arrowprops={**arrow, "arrowstyle": "<->"},
+                    xy=(dimension_depth, half_grain),
+                    xytext=(dimension_depth, 0),
+                    arrowprops=dict(
+                        arrowstyle="<->", color="0.2", lw=0.7, shrinkA=0, shrinkB=0
+                    ),
                 )
-                ax.text(
-                    (second + third) / 2,
-                    label_depth,
-                    r"$\Delta$",
-                    ha="center",
-                    va="bottom",
+                ax.annotate(
+                    r"$(\Delta-\delta)/2$",
+                    (dimension_depth, half_grain / 2),
+                    xytext=(-5, 0),
+                    textcoords="offset points",
+                    ha="right",
+                    va="center",
                 )
 
-                # The slab is too thin for arrowheads to fit between its edges.
-                half_width = DELTA / (2 * SPACING)
-                for side in (-1, 1):
-                    ax.annotate(
-                        "",
-                        xy=(first + side * half_width, dimension_depth),
-                        xytext=(first + side * 0.25, dimension_depth),
-                        arrowprops={**arrow, "arrowstyle": "->"},
-                    )
-                ax.text(first, label_depth, r"$\delta$", ha="center", va="bottom")
-
+    # Each snapshot spans the same depth in units of its lattice diffusion length.
+    ax = axes[-1]
+    ax.set_xscale("symlog", linthresh=1)
+    ax.set_xlim(0, depth.max())
+    ax.set_xticks([0, 1, 10, 100, 500], labels=["0", "1", "10", "100", "500"])
+    ax.set_ylim(0, half_grain)
+    ax.set_yticks([0, half_grain / 2, half_grain], labels=["0", "", f"{half_grain:g}"])
+    ax.set_xlabel(r"Depth $x/\ell$")
+    fig.supylabel(r"Transverse position $y/\Delta$")
     fig.colorbar(
         plt.cm.ScalarMappable(norm=norm, cmap=cmap),
         ax=axes,
-        shrink=0.9,
+        orientation="horizontal",
+        fraction=0.045,
+        pad=0.04,
         ticks=[0, 0.5, 1],
         label="Concentration / loaded-face value",
     )
