@@ -23,7 +23,7 @@ from scipy.special import erfc
 DELTA = 1e-9  # m
 SPACING = 100 * DELTA
 D_LATTICE = 1e-10  # m²/s
-DIFFUSIVITY_RATIO = 1e4
+DIFFUSIVITY_RATIO = 1e3
 EXCHANGE_VELOCITY = 40.0  # m/s
 REGIME_LIMITS = {
     "C": (0.0, 0.1 * DELTA),
